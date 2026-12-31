@@ -1,4 +1,4 @@
-const CACHE_NAME = 'st-therese-rose-rain-v4';
+const CACHE_NAME = 'st-therese-rose-rain-v5';
 const ASSETS = [
   './',
   './index.html',
