@@ -1,0 +1,22 @@
+{
+  "name": "小德蘭的玫瑰花雨：神嬰小道之旅",
+  "short_name": "小德蘭玫瑰雨",
+  "description": "透過互動故事與撒花小遊戲，認識聖女小德蘭的生平與她和耶穌基督相遇的寶貴經歷。",
+  "start_url": "./index.html",
+  "display": "standalone",
+  "background_color": "#261620",
+  "theme_color": "#4c2233",
+  "orientation": "any",
+  "icons": [
+    {
+      "src": "./icons/icon-192.png",
+      "sizes": "192x192",
+      "type": "image/png"
+    },
+    {
+      "src": "./icons/icon-512.png",
+      "sizes": "512x512",
+      "type": "image/png"
+    }
+  ]
+}

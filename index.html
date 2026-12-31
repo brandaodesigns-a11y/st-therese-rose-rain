@@ -1,0 +1,206 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+  <meta name="apple-mobile-web-app-title" content="小德蘭玫瑰雨" />
+  <meta name="theme-color" content="#4c2233" />
+  <title>小德蘭的玫瑰花雨：神嬰小道之旅</title>
+  <link rel="manifest" href="./manifest.webmanifest" />
+  <link rel="apple-touch-icon" href="./icons/apple-touch-icon.png" />
+  <link rel="icon" type="image/png" href="./icons/icon-192.png" />
+  <link rel="stylesheet" href="./styles.css" />
+</head>
+<body>
+  <!-- Ambient Animated Canvas (Stained Glass Rays + Floating Rose Petals) -->
+  <canvas id="bgCanvas" aria-hidden="true"></canvas>
+
+  <!-- Floating Demo Control Bar -->
+  <div id="demoBar" class="demo-bar hidden" role="region" aria-label="示範模式控制列">
+    <div class="demo-bar-left">
+      <span class="demo-pill">🎬 慢速自動示範中</span>
+      <span id="demoStatusText" class="demo-status">細細閱讀小德蘭與耶穌的相遇</span>
+    </div>
+    <div class="demo-bar-actions">
+      <button id="btnDemoPause" class="btn-mini" type="button">⏸️ 暫停</button>
+      <button id="btnDemoTakeover" class="btn-mini btn-accent" type="button">🎮 立即接手遊玩</button>
+    </div>
+  </div>
+
+  <!-- Top HUD -->
+  <header id="hud" class="hud hidden">
+    <div class="hud-left">
+      <button id="btnHome" class="hud-btn" type="button" title="返回首頁">🏠</button>
+      <div class="hud-chapter">
+        <span id="hudChapterNum" class="chapter-badge">第一章</span>
+        <span id="hudChapterTitle" class="chapter-name">微笑的奇蹟</span>
+      </div>
+    </div>
+    <div class="hud-right">
+      <div class="rose-counter" title="獻給耶穌的微小玫瑰">
+        <span class="rose-icon">🌹</span>
+        <span id="hudRoses">0</span>
+      </div>
+      <button id="btnVaultHud" class="hud-btn" type="button" title="小德蘭珍藏館">🎴</button>
+      <button id="btnSound" class="hud-btn" type="button" title="切換音效與輕音樂">🔊</button>
+    </div>
+  </header>
+
+  <!-- Main App Stage -->
+  <main id="app">
+    <!-- SCREEN 1: TITLE SCREEN -->
+    <section id="screenTitle" class="screen active">
+      <div class="title-card">
+        <div class="title-badge">聖女小德蘭 • St. Thérèse of Lisieux</div>
+        <div class="title-hero-wrap">
+          <div class="hero-halo"></div>
+          <img src="./assets/chibi_front.png" alt="Q版聖女小德蘭" class="title-chibi" />
+        </div>
+        <h1 class="title-main">小德蘭的玫瑰花雨</h1>
+        <p class="title-sub">神嬰小道之旅 — 遇見耶穌基督的微小愛火</p>
+        <p class="title-desc">
+          陪伴 15 歲進入修院的小德蘭，透過五個溫馨故事與輕鬆小遊戲，體驗她如何在平凡日常中深愛耶穌，並解鎖閃耀 SSR 聖像卡與祈禱文。
+        </p>
+
+        <div class="title-actions">
+          <button id="btnStart" class="btn-primary" type="button">🌹 開始神嬰小道之旅</button>
+          <button id="btnContinue" class="btn-secondary hidden" type="button">📖 繼續上次進度</button>
+          <div class="title-sub-actions">
+            <button id="btnWatchDemo" class="btn-ghost" type="button">🎬 觀看示範</button>
+            <button id="btnOpenVault" class="btn-ghost" type="button">🎴 聖女珍藏館</button>
+          </div>
+        </div>
+
+        <div id="demoCountdownBox" class="demo-countdown">
+          <span id="demoCountdownText">⏳ 8 秒後自動開始慢速故事示範</span>
+          <button id="btnCancelCountdown" class="btn-link" type="button">暫停倒數</button>
+        </div>
+      </div>
+    </section>
+
+    <!-- SCREEN 2: CHAPTER SELECT / STORY STAGE -->
+    <section id="screenStory" class="screen">
+      <!-- Progress Dots -->
+      <div id="chapterDots" class="chapter-dots" aria-label="五章進度"></div>
+
+      <!-- Visual Stage -->
+      <div id="visualStage" class="visual-stage">
+        <div id="sceneBackdrop" class="scene-backdrop"></div>
+        <div class="stained-arch" aria-hidden="true"></div>
+        <div id="sceneYearTag" class="scene-year">1883 • 法國利雪</div>
+
+        <div class="character-stage">
+          <div id="charAura" class="char-aura"></div>
+          <img id="charSprite" src="./assets/chibi_front.png" alt="聖女小德蘭" class="char-sprite" />
+          <div id="floatingReaction" class="floating-reaction"></div>
+        </div>
+
+        <!-- Mini-Game Overlay Container (inside visual stage or full overlay) -->
+        <div id="miniGameLayer" class="minigame-layer hidden"></div>
+      </div>
+
+      <!-- Dialogue & Choice Panel -->
+      <div id="dialoguePanel" class="dialogue-panel">
+        <div class="speaker-row">
+          <span id="speakerName" class="speaker-tag">旁白</span>
+          <span id="stepHint" class="step-hint">點擊對話框或按空白鍵繼續 ▸</span>
+        </div>
+        <div id="dialogueText" class="dialogue-text"></div>
+        <div id="choicesBox" class="choices-box hidden"></div>
+        <div id="continueRow" class="continue-row">
+          <button id="btnNextLine" class="btn-next" type="button">繼續故事 ▸</button>
+        </div>
+      </div>
+    </section>
+
+    <!-- SCREEN 3: ENCOUNTER REFLECTION CARD (Overlay Modal) -->
+    <div id="reflectionModal" class="modal hidden" role="dialog" aria-modal="true">
+      <div class="modal-card reflection-card">
+        <div class="reflection-eyebrow">✨ 與耶穌相遇的寶貴啟示</div>
+        <div class="reflection-icon-wrap">
+          <img id="reflectionImg" src="./assets/act_pray.png" alt="小德蘭啟示" class="reflection-img" />
+        </div>
+        <h2 id="reflectionTitle" class="reflection-title"></h2>
+        <blockquote id="reflectionQuote" class="reflection-quote"></blockquote>
+        <p id="reflectionBody" class="reflection-body"></p>
+        <div class="reflection-badge-earned" id="reflectionBadgeEarned"></div>
+        <button id="btnReflectionNext" class="btn-primary" type="button">前往下一章 🌹</button>
+      </div>
+    </div>
+
+    <!-- SCREEN 4: TREASURE VAULT (SSR Holy Card + Prayer + Real Photo + Badges) -->
+    <section id="screenVault" class="screen">
+      <div class="vault-wrap">
+        <div class="vault-header">
+          <div>
+            <h2 class="vault-title">🌹 聖女小德蘭珍藏館</h2>
+            <p class="vault-subtitle" id="vaultProgressText">完成五章旅程即可解鎖完整聖像卡、祈禱文與歷史真容</p>
+          </div>
+          <button id="btnVaultBack" class="btn-ghost" type="button">返回</button>
+        </div>
+
+        <div class="vault-tabs" role="tablist">
+          <button class="vault-tab active" data-tab="ssr" type="button">✨ SSR 聖像與祈禱</button>
+          <button class="vault-tab" data-tab="photo" type="button">📷 歷史真容</button>
+          <button class="vault-tab" data-tab="badges" type="button">🌸 神嬰小道徽章</button>
+        </div>
+
+        <!-- Tab 1: SSR Card 3D Flip + Readable Prayer -->
+        <div id="tabSsr" class="vault-panel active">
+          <div class="ssr-layout">
+            <div class="flip-card-wrap">
+              <div id="ssrFlipCard" class="flip-card" tabindex="0" role="button" aria-label="點擊翻轉聖像卡正反面">
+                <div class="flip-face flip-front">
+                  <img src="./assets/ssr_card_front.jpg" alt="聖女小德蘭 SSR 聖像卡正面" />
+                  <div class="holo-sheen"></div>
+                </div>
+                <div class="flip-face flip-back">
+                  <img src="./assets/ssr_card_back.jpg" alt="向小德蘭祈禱文背面" />
+                  <div class="holo-sheen"></div>
+                </div>
+              </div>
+              <button id="btnFlipCard" class="btn-secondary btn-flip" type="button">🔄 翻轉看背面祈禱文</button>
+            </div>
+
+            <div class="prayer-scroll">
+              <h3>🙏 向小德蘭祈禱文</h3>
+              <p>天主聖父，我們感謝你藉聖女小德肋撒，提醒我們在任何微小的事上，都能愛你在萬有之上，及彼此相愛。</p>
+              <p>求你幫助我們效法聖女芳表，跟隨基督，並藉她的代禱，賜給我們謙誠的精神和救靈的愛火，使我們能常為天國作有效的見證；也求你賜我們種種恩惠（默禱片刻），俾能如同小德肋撒一樣承行你的旨意。</p>
+              <p>聖女小德肋撒，請為我們祈禱。你曾許下了施恩給世人的諾言，請你盛撒你的玫瑰花雨，給那些特來向你祈助的人；望你在天主台前，為我們轉求，使我們得到天主賞賜恩寵。</p>
+              <p class="prayer-amen">願光榮歸於父、及子及聖神；起初如何，今日亦然，直到永遠。亞孟。</p>
+              <button id="btnShowerBlessing" class="btn-primary btn-sm" type="button">🌹 祈求一場玫瑰花雨</button>
+            </div>
+          </div>
+        </div>
+
+        <!-- Tab 2: Historical Portrait -->
+        <div id="tabPhoto" class="vault-panel">
+          <div class="photo-layout">
+            <div class="photo-frame">
+              <img src="./assets/therese_photo.jpg" alt="聖女小德蘭歷史真實照片" />
+            </div>
+            <div class="photo-bio">
+              <div class="bio-tag">貞女 • 會士 • 教會聖師 • 傳教主保</div>
+              <h3>聖女小德蘭（St. Thérèse of Lisieux）</h3>
+              <p><strong>生平年份：</strong>1873 年 1 月 2 日 – 1897 年 9 月 30 日（享年 24 歲）</p>
+              <p>小德蘭是一位年輕的法國利雪加爾默羅會修女，一生全心愛慕耶穌。身為默默無聞的修院姊妹，她自認無法成就轟轟烈烈的偉業，卻發現了舉世聞名的<strong>「神嬰小道」</strong>——把日常每一個微小犧牲、微笑與善行，化作一朵朵玫瑰花獻給天主。</p>
+              <p>她在病痛中依然保持靜默與喜樂，臨終前許下「我要在天上廣施恩惠，向世界撒下玫瑰花雨」的承諾。1925 年列為聖人，1927 年被冊封為普世傳教主保，1997 年更獲教宗若望保祿二世尊為教會聖師。</p>
+            </div>
+          </div>
+        </div>
+
+        <!-- Tab 3: 5 Badges & Chapter Replay -->
+        <div id="tabBadges" class="vault-panel">
+          <div id="badgesGrid" class="badges-grid"></div>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <script src="./audio.js"></script>
+  <script src="./story-data.js"></script>
+  <script src="./game.js"></script>
+</body>
+</html>
