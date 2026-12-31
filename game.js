@@ -304,12 +304,12 @@
     return {
       x: x !== undefined ? x : Math.random() * window.innerWidth,
       y: y !== undefined ? y : -20 - Math.random() * window.innerHeight * 0.4,
-      vx: burst ? (Math.random() - 0.5) * 4.2 : (Math.random() - 0.5) * 0.75,
-      vy: burst ? -1.8 - Math.random() * 2.4 : 0.55 + Math.random() * 0.9,
+      vx: burst ? (Math.random() - 0.5) * 4.2 : (Math.random() - 0.5) * 0.7,
+      vy: burst ? -1.8 - Math.random() * 2.4 : 0.65 + Math.random() * 0.95,
       rot: Math.random() * Math.PI * 2,
-      vrot: (Math.random() - 0.5) * 0.04,
-      size: burst ? 7 + Math.random() * 7 : 5 + Math.random() * 6,
-      alpha: burst ? 0.95 : 0.45 + Math.random() * 0.35,
+      vrot: (Math.random() - 0.5) * 0.036,
+      size: burst ? 8 + Math.random() * 7 : 6 + Math.random() * 6.5,
+      alpha: burst ? 0.92 : 0.44 + Math.random() * 0.28,
       color: colors[Math.floor(Math.random() * colors.length)],
       burst
     };
@@ -324,7 +324,7 @@
   function initAmbient() {
     resizeCanvas();
     window.addEventListener('resize', resizeCanvas);
-    for (let i = 0; i < 20; i++) {
+    for (let i = 0; i < 28; i++) {
       const p = makePetal();
       p.y = Math.random() * window.innerHeight;
       petals.push(p);
