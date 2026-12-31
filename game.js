@@ -1,14 +1,15 @@
 /* ============================================================
-   St. Thérèse of Lisieux: Shower of Roses — Main Game Engine
+   St. Thérèse of Lisieux: Shower of Roses — Bilingual Game Engine
    ============================================================ */
 (function () {
   const SAVE_KEY = 'st_therese_rose_rain_save_v1';
-  const CHAPTERS = window.STORY_CHAPTERS || [];
+  const LANG_KEY = 'st_therese_rose_rain_lang_v1';
 
   // DOM References
   const el = {
     canvas: document.getElementById('bgCanvas'),
     demoBar: document.getElementById('demoBar'),
+    demoPill: document.getElementById('demoPill'),
     demoStatusText: document.getElementById('demoStatusText'),
     btnDemoPause: document.getElementById('btnDemoPause'),
     btnDemoTakeover: document.getElementById('btnDemoTakeover'),
@@ -17,7 +18,9 @@
     btnHome: document.getElementById('btnHome'),
     hudChapterNum: document.getElementById('hudChapterNum'),
     hudChapterTitle: document.getElementById('hudChapterTitle'),
+    roseCounter: document.getElementById('roseCounter'),
     hudRoses: document.getElementById('hudRoses'),
+    btnLangHud: document.getElementById('btnLangHud'),
     btnVaultHud: document.getElementById('btnVaultHud'),
     btnSound: document.getElementById('btnSound'),
 
@@ -25,6 +28,11 @@
     screenStory: document.getElementById('screenStory'),
     screenVault: document.getElementById('screenVault'),
 
+    titleBadge: document.getElementById('titleBadge'),
+    btnLangTitle: document.getElementById('btnLangTitle'),
+    titleMain: document.getElementById('titleMain'),
+    titleSub: document.getElementById('titleSub'),
+    titleDesc: document.getElementById('titleDesc'),
     btnStart: document.getElementById('btnStart'),
     btnContinue: document.getElementById('btnContinue'),
     btnWatchDemo: document.getElementById('btnWatchDemo'),
@@ -50,6 +58,7 @@
     btnNextLine: document.getElementById('btnNextLine'),
 
     reflectionModal: document.getElementById('reflectionModal'),
+    reflectionEyebrow: document.getElementById('reflectionEyebrow'),
     reflectionImg: document.getElementById('reflectionImg'),
     reflectionTitle: document.getElementById('reflectionTitle'),
     reflectionQuote: document.getElementById('reflectionQuote'),
@@ -57,13 +66,47 @@
     reflectionBadgeEarned: document.getElementById('reflectionBadgeEarned'),
     btnReflectionNext: document.getElementById('btnReflectionNext'),
 
+    vaultTitle: document.getElementById('vaultTitle'),
     vaultProgressText: document.getElementById('vaultProgressText'),
+    btnLangVault: document.getElementById('btnLangVault'),
     btnVaultBack: document.getElementById('btnVaultBack'),
+    tabBtnSsr: document.getElementById('tabBtnSsr'),
+    tabBtnPhoto: document.getElementById('tabBtnPhoto'),
+    tabBtnBadges: document.getElementById('tabBtnBadges'),
     ssrFlipCard: document.getElementById('ssrFlipCard'),
     btnFlipCard: document.getElementById('btnFlipCard'),
+    prayerHeading: document.getElementById('prayerHeading'),
+    prayerP1: document.getElementById('prayerP1'),
+    prayerP2: document.getElementById('prayerP2'),
+    prayerP3: document.getElementById('prayerP3'),
+    prayerAmen: document.getElementById('prayerAmen'),
     btnShowerBlessing: document.getElementById('btnShowerBlessing'),
+    bioTag: document.getElementById('bioTag'),
+    bioHeading: document.getElementById('bioHeading'),
+    bioYears: document.getElementById('bioYears'),
+    bioP1: document.getElementById('bioP1'),
+    bioP2: document.getElementById('bioP2'),
     badgesGrid: document.getElementById('badgesGrid')
   };
+
+  // Language State
+  function loadLang() {
+    try {
+      const saved = localStorage.getItem(LANG_KEY);
+      if (saved === 'en' || saved === 'zh') return saved;
+    } catch (_) {}
+    return 'zh';
+  }
+
+  let currentLang = loadLang();
+
+  function T() {
+    return window.I18N[currentLang] || window.I18N.zh;
+  }
+
+  function getChapters() {
+    return currentLang === 'en' ? window.STORY_CHAPTERS_EN : window.STORY_CHAPTERS_ZH;
+  }
 
   // Persistent Player State
   function loadSave() {
@@ -84,7 +127,7 @@
   let playerSave = loadSave();
 
   function persistSave() {
-    if (state.demoMode) return; // Never overwrite real save during Demo Mode
+    if (state.demoMode) return;
     try {
       localStorage.setItem(SAVE_KEY, JSON.stringify(playerSave));
     } catch (_) {}
@@ -92,7 +135,7 @@
 
   // Live Runtime State
   const state = {
-    screen: 'title', // 'title' | 'story' | 'vault'
+    screen: 'title',
     returnScreen: 'title',
     chapterIdx: 0,
     stepIdx: 0,
@@ -103,10 +146,10 @@
     fullText: '',
     isTyping: false,
     inChoiceReply: false,
+    selectedChoiceIdx: 0,
     activeMiniGame: null,
     reflectionOpen: false,
 
-    // Demo Mode
     demoMode: false,
     demoPaused: false,
     demoRunId: 0,
@@ -114,6 +157,133 @@
     countdownTimer: null,
     countdownCancelled: false
   };
+
+  /* ============================================================
+     0. Instant Bilingual UI Application
+     ============================================================ */
+  function toggleLanguage() {
+    currentLang = currentLang === 'zh' ? 'en' : 'zh';
+    try {
+      localStorage.setItem(LANG_KEY, currentLang);
+    } catch (_) {}
+    window.RoseAudio.playSoftTap();
+    applyLanguage(true);
+  }
+
+  function applyLanguage(liveRefresh = false) {
+    const t = T();
+    document.documentElement.lang = currentLang === 'en' ? 'en' : 'zh-Hant';
+    document.title = t.pageTitle;
+
+    // Language pills
+    el.btnLangTitle.textContent = t.langBtnFull;
+    el.btnLangVault.textContent = t.langBtnFull;
+    el.btnLangHud.textContent = t.langBtnShort;
+
+    // Title screen
+    el.titleBadge.textContent = t.titleBadge;
+    el.titleMain.textContent = t.titleMain;
+    el.titleSub.textContent = t.titleSub;
+    el.titleDesc.textContent = t.titleDesc;
+    el.btnStart.textContent = t.btnStart;
+    el.btnWatchDemo.textContent = t.btnWatchDemo;
+    el.btnOpenVault.textContent = t.btnOpenVault;
+    el.btnCancelCountdown.textContent = t.btnCancelCountdown;
+    el.demoCountdownText.textContent = t.countdownText(state.countdownSec);
+    updateTitleContinueButton();
+
+    // Demo bar
+    el.demoPill.textContent = t.demoPill;
+    el.btnDemoPause.textContent = state.demoPaused ? t.demoResume : t.demoPause;
+    el.btnDemoTakeover.textContent = t.demoTakeover;
+
+    // HUD tooltips & continue button
+    el.btnHome.title = t.hudHomeTitle;
+    el.roseCounter.title = t.hudRoseTitle;
+    el.btnVaultHud.title = t.hudVaultTitle;
+    el.btnSound.title = t.hudSoundTitle;
+    el.btnNextLine.textContent = t.btnNextLine;
+
+    // Reflection eyebrow
+    el.reflectionEyebrow.textContent = t.reflectionEyebrow;
+
+    // Vault static texts
+    el.vaultTitle.textContent = t.vaultTitle;
+    el.btnVaultBack.textContent = t.vaultBack;
+    el.tabBtnSsr.textContent = t.tabSsr;
+    el.tabBtnPhoto.textContent = t.tabPhoto;
+    el.tabBtnBadges.textContent = t.tabBadges;
+    const isFlipped = el.ssrFlipCard.classList.contains('flipped');
+    el.btnFlipCard.textContent = isFlipped ? t.flipToFront : t.flipToBack;
+    el.btnShowerBlessing.textContent = t.btnShowerBlessing;
+
+    el.prayerHeading.textContent = t.prayerHeading;
+    el.prayerP1.textContent = t.prayerP1;
+    el.prayerP2.textContent = t.prayerP2;
+    el.prayerP3.textContent = t.prayerP3;
+    el.prayerAmen.textContent = t.prayerAmen;
+
+    el.bioTag.textContent = t.bioTag;
+    el.bioHeading.textContent = t.bioHeading;
+    el.bioYears.textContent = t.bioYears;
+    el.bioP1.textContent = t.bioP1;
+    el.bioP2.textContent = t.bioP2;
+
+    if (!liveRefresh) return;
+
+    // Live-refresh active view in place without losing progress!
+    if (state.screen === 'vault') {
+      renderVault();
+    } else if (state.screen === 'story') {
+      const chapters = getChapters();
+      const ch = chapters[state.chapterIdx];
+      el.sceneYearTag.textContent = ch.yearTag;
+      updateHud();
+      renderChapterDots();
+
+      if (state.reflectionOpen) {
+        fillReflectionContent(ch);
+      } else if (state.activeMiniGame && typeof state.activeMiniGame.refreshLang === 'function') {
+        const step = ch.steps[state.stepIdx];
+        el.speakerName.textContent = step.title;
+        el.stepHint.textContent = t.hintMiniGame;
+        el.dialogueText.textContent = step.instruction;
+        state.activeMiniGame.refreshLang(step);
+      } else {
+        const step = ch.steps[state.stepIdx];
+        if (step && step.type === 'line') {
+          el.speakerName.textContent = step.speaker;
+          el.stepHint.textContent = t.hintNext;
+          if (step.reaction) el.floatingReaction.textContent = step.reaction;
+          instantReplaceDialogue(step.text);
+        } else if (step && step.type === 'choice') {
+          if (state.inChoiceReply) {
+            const opt = step.options[state.selectedChoiceIdx] || step.options[0];
+            el.speakerName.textContent = opt.replySpeaker;
+            el.stepHint.textContent = t.hintNext;
+            el.floatingReaction.textContent = t.rosesEarned(opt.roses);
+            instantReplaceDialogue(opt.replyText);
+          } else {
+            el.speakerName.textContent = step.speaker;
+            el.stepHint.textContent = t.hintChoice;
+            instantReplaceDialogue(step.prompt);
+            el.choicesBox.innerHTML = '';
+            renderChoices(step);
+          }
+        }
+      }
+    }
+  }
+
+  function instantReplaceDialogue(text) {
+    if (state.typingTimer) {
+      clearInterval(state.typingTimer);
+      state.typingTimer = null;
+    }
+    state.isTyping = false;
+    state.fullText = text;
+    el.dialogueText.textContent = text;
+  }
 
   /* ============================================================
      1. Ambient Canvas: Stained-Glass Sparkles & Falling Rose Petals
@@ -173,7 +343,6 @@
       const h = window.innerHeight;
       ctx2d.clearRect(0, 0, w, h);
 
-      // Soft golden sparkles
       for (const s of sparkles) {
         const a = 0.14 + 0.25 * (0.5 + 0.5 * Math.sin(t * 0.0018 + s.phase));
         ctx2d.fillStyle = `rgba(255, 232, 175, ${a.toFixed(3)})`;
@@ -182,7 +351,6 @@
         ctx2d.fill();
       }
 
-      // Rose petals
       for (let i = petals.length - 1; i >= 0; i--) {
         const p = petals[i];
         p.x += p.vx + Math.sin(t * 0.0012 + i) * 0.3;
@@ -261,7 +429,7 @@
     if (state.countdownTimer) clearInterval(state.countdownTimer);
     state.countdownSec = 8;
     el.demoCountdownBox.classList.remove('hidden');
-    el.demoCountdownText.textContent = `⏳ ${state.countdownSec} 秒後自動開始慢速故事示範`;
+    el.demoCountdownText.textContent = T().countdownText(state.countdownSec);
 
     state.countdownTimer = setInterval(() => {
       if (state.screen !== 'title' || state.demoMode) {
@@ -275,7 +443,7 @@
         state.countdownTimer = null;
         startDemoMode();
       } else {
-        el.demoCountdownText.textContent = `⏳ ${state.countdownSec} 秒後自動開始慢速故事示範`;
+        el.demoCountdownText.textContent = T().countdownText(state.countdownSec);
       }
     }, 1000);
   }
@@ -287,14 +455,13 @@
     state.demoRunId += 1;
     const runId = state.demoRunId;
 
-    // Isolated demo counters (never overwrite playerSave!)
     state.roses = 0;
     state.completed = [];
 
     el.demoBar.classList.remove('hidden');
     el.hud.classList.add('demo-active');
     el.screenStory.classList.add('demo-active');
-    el.btnDemoPause.textContent = '⏸️ 暫停';
+    el.btnDemoPause.textContent = T().demoPause;
 
     showScreen('story');
     loadChapter(0, 0);
@@ -311,7 +478,6 @@
     el.screenStory.classList.remove('demo-active');
 
     if (takeover) {
-      // Restore player's real rose count & completed list while staying on current chapter!
       state.roses = playerSave.roses;
       state.completed = [...playerSave.completed];
       updateHud();
@@ -322,25 +488,22 @@
 
   async function runDemoLoop(runId) {
     while (state.demoMode && state.demoRunId === runId) {
-      // Wait if typewriter is still typing
       if (state.isTyping) {
         const ok = await waitDemo(250, runId);
         if (!ok) return;
         continue;
       }
 
-      // Case 1: Reflection modal is open -> linger 11 seconds so reader can savor the quote!
       if (state.reflectionOpen) {
-        setDemoStatus('細細品味與耶穌相遇的啟示卡片…');
+        setDemoStatus(T().demoReflection);
         const ok = await waitDemo(11000, runId);
         if (!ok) return;
         el.btnReflectionNext.click();
         continue;
       }
 
-      // Case 2: Mini-game active -> gently highlight & click each item slowly
       if (state.activeMiniGame) {
-        setDemoStatus('示範互動小遊戲：把微小愛德化作玫瑰花…');
+        setDemoStatus(T().demoMiniGame);
         const ok = await waitDemo(1700, runId);
         if (!ok) return;
         if (state.activeMiniGame && typeof state.activeMiniGame.demoStep === 'function') {
@@ -349,34 +512,31 @@
         continue;
       }
 
-      // Case 3: Vault screen reached at end of finale -> flip card & showcase, then pause
       if (state.screen === 'vault') {
-        setDemoStatus('欣賞閃耀 SSR 聖像卡與向小德蘭祈禱文…');
+        setDemoStatus(T().demoVault);
         const ok1 = await waitDemo(5000, runId);
         if (!ok1) return;
         el.ssrFlipCard.classList.toggle('flipped');
         window.RoseAudio.playFlip();
         const ok2 = await waitDemo(8500, runId);
         if (!ok2) return;
-        // Loop gently back to chapter 1 if still in demo
         el.ssrFlipCard.classList.remove('flipped');
         showScreen('story');
         loadChapter(0, 0);
         continue;
       }
 
-      // Case 4: Choice prompt showing -> wait 3.4s, highlight option for 2.2s, then select!
-      const chapter = CHAPTERS[state.chapterIdx];
+      const chapter = getChapters()[state.chapterIdx];
       const step = chapter && chapter.steps[state.stepIdx];
 
       if (step && step.type === 'choice' && !state.inChoiceReply) {
-        setDemoStatus('思考心靈小抉擇…');
+        setDemoStatus(T().demoChoiceThink);
         const ok1 = await waitDemo(3400, runId);
         if (!ok1) return;
         const firstChoice = el.choicesBox.querySelector('.choice-btn');
         if (firstChoice) {
           firstChoice.classList.add('demo-selected');
-          setDemoStatus('選擇小德蘭的回應…');
+          setDemoStatus(T().demoChoicePick);
           const ok2 = await waitDemo(2200, runId);
           if (!ok2) return;
           firstChoice.click();
@@ -384,9 +544,9 @@
         continue;
       }
 
-      // Case 5: Normal dialogue line finished typing -> wait 5.2s - 7.5s based on text length
-      setDemoStatus(`正在閱讀 ${chapter ? chapter.numLabel : ''}：${chapter ? chapter.title : ''}`);
-      const readMs = Math.min(8200, Math.max(4800, state.fullText.length * 105));
+      setDemoStatus(chapter ? T().demoReadingChapter(chapter.numLabel, chapter.title) : '');
+      const charFactor = currentLang === 'en' ? 45 : 105;
+      const readMs = Math.min(8200, Math.max(4800, state.fullText.length * charFactor));
       const ok = await waitDemo(readMs, runId);
       if (!ok) return;
       advanceStory();
@@ -411,11 +571,12 @@
   }
 
   function updateTitleContinueButton() {
+    const chapters = getChapters();
     const hasProgress = playerSave.chapterIdx > 0 || playerSave.completed.length > 0;
     el.btnContinue.classList.toggle('hidden', !hasProgress);
     if (hasProgress) {
-      const ch = CHAPTERS[Math.min(playerSave.chapterIdx, CHAPTERS.length - 1)];
-      el.btnContinue.textContent = `📖 繼續上次進度（${ch.numLabel}：${ch.title}）`;
+      const ch = chapters[Math.min(playerSave.chapterIdx, chapters.length - 1)];
+      el.btnContinue.textContent = `${T().btnContinuePrefix}（${ch.numLabel}：${ch.title}）`;
     }
   }
 
@@ -430,7 +591,7 @@
   }
 
   function updateHud() {
-    const ch = CHAPTERS[state.chapterIdx];
+    const ch = getChapters()[state.chapterIdx];
     if (!ch) return;
     el.hudChapterNum.textContent = ch.numLabel;
     el.hudChapterTitle.textContent = ch.title;
@@ -439,14 +600,14 @@
 
   function renderChapterDots() {
     el.chapterDots.innerHTML = '';
-    CHAPTERS.forEach((ch, idx) => {
+    getChapters().forEach((ch, idx) => {
       const btn = document.createElement('button');
       btn.type = 'button';
       const isDone = state.completed.includes(ch.id);
       const isActive = idx === state.chapterIdx;
       btn.className = `ch-dot${isActive ? ' active' : ''}${isDone ? ' done' : ''}`;
       btn.innerHTML = `<span>${isDone ? '🌹' : ch.id}</span><span class="dot-label">${ch.title}</span>`;
-      btn.title = `${ch.numLabel}：${ch.title}`;
+      btn.title = `${ch.numLabel}: ${ch.title}`;
       btn.addEventListener('click', () => {
         if (state.demoMode) stopDemoMode(true);
         window.RoseAudio.playSoftTap();
@@ -482,7 +643,8 @@
     el.dialogueText.textContent = '';
 
     let i = 0;
-    const speed = state.demoMode ? 62 : 28;
+    const isEn = currentLang === 'en';
+    const speed = state.demoMode ? (isEn ? 32 : 62) : (isEn ? 16 : 28);
     state.typingTimer = setInterval(() => {
       if (state.demoMode && state.demoPaused) return;
       i += 1;
@@ -506,7 +668,8 @@
   }
 
   function loadChapter(chapterIdx, stepIdx = 0) {
-    state.chapterIdx = Math.max(0, Math.min(chapterIdx, CHAPTERS.length - 1));
+    const chapters = getChapters();
+    state.chapterIdx = Math.max(0, Math.min(chapterIdx, chapters.length - 1));
     state.stepIdx = stepIdx;
     state.inChoiceReply = false;
     state.activeMiniGame = null;
@@ -519,7 +682,7 @@
       persistSave();
     }
 
-    const ch = CHAPTERS[state.chapterIdx];
+    const ch = chapters[state.chapterIdx];
     el.sceneBackdrop.className = `scene-backdrop ${ch.theme}`;
     el.sceneYearTag.textContent = ch.yearTag;
     updateHud();
@@ -528,7 +691,7 @@
   }
 
   function renderCurrentStep() {
-    const ch = CHAPTERS[state.chapterIdx];
+    const ch = getChapters()[state.chapterIdx];
     const step = ch.steps[state.stepIdx];
 
     if (!step) {
@@ -544,21 +707,20 @@
 
     if (step.type === 'line') {
       el.speakerName.textContent = step.speaker;
-      el.stepHint.textContent = '點擊對話框或按空白鍵繼續 ▸';
+      el.stepHint.textContent = T().hintNext;
       setSprite(step.sprite, step.aura || 'warm', step.reaction || '');
       typeText(step.text);
     } else if (step.type === 'choice') {
       state.inChoiceReply = false;
       el.speakerName.textContent = step.speaker;
-      el.stepHint.textContent = '請點選一個回應（或按 1 / 2 鍵）';
+      el.stepHint.textContent = T().hintChoice;
       setSprite(step.sprite, 'warm', '');
       el.continueRow.classList.add('hidden');
       typeText(step.prompt, () => renderChoices(step));
-      // Also render choices right away if user skips typing
       renderChoices(step);
     } else if (step.type === 'minigame') {
       el.speakerName.textContent = step.title;
-      el.stepHint.textContent = '完成上方溫馨小互動即可繼續故事';
+      el.stepHint.textContent = T().hintMiniGame;
       el.dialogueText.textContent = step.instruction;
       el.continueRow.classList.add('hidden');
       launchMiniGame(step);
@@ -575,15 +737,18 @@
       btn.textContent = `${idx + 1}. ${opt.label}`;
       btn.addEventListener('click', (e) => {
         e.stopPropagation();
+        const latestStep = getChapters()[state.chapterIdx].steps[state.stepIdx];
+        const latestOpt = (latestStep && latestStep.options && latestStep.options[idx]) || opt;
         window.RoseAudio.playChoice();
         state.inChoiceReply = true;
+        state.selectedChoiceIdx = idx;
         el.choicesBox.classList.add('hidden');
         el.continueRow.classList.remove('hidden');
-        el.speakerName.textContent = opt.replySpeaker;
-        el.stepHint.textContent = '點擊對話框或按空白鍵繼續 ▸';
-        setSprite(opt.replySprite, 'rose', `🌹 +${opt.roses} 朵玫瑰`);
-        addRoses(opt.roses);
-        typeText(opt.replyText);
+        el.speakerName.textContent = latestOpt.replySpeaker;
+        el.stepHint.textContent = T().hintNext;
+        setSprite(latestOpt.replySprite, 'rose', T().rosesEarned(latestOpt.roses));
+        addRoses(latestOpt.roses);
+        typeText(latestOpt.replyText);
       });
       el.choicesBox.appendChild(btn);
     });
@@ -591,7 +756,7 @@
 
   function advanceStory() {
     if (state.reflectionOpen || state.activeMiniGame) return;
-    const ch = CHAPTERS[state.chapterIdx];
+    const ch = getChapters()[state.chapterIdx];
     const step = ch.steps[state.stepIdx];
 
     if (state.isTyping) {
@@ -600,13 +765,26 @@
     }
 
     if (step && step.type === 'choice' && !state.inChoiceReply) {
-      return; // Must select a choice first
+      return;
     }
 
     window.RoseAudio.playSoftTap();
     state.inChoiceReply = false;
     state.stepIdx += 1;
     renderCurrentStep();
+  }
+
+  function fillReflectionContent(ch) {
+    const chapters = getChapters();
+    const ref = ch.reflection;
+    el.reflectionImg.src = `./assets/${ref.img}`;
+    el.reflectionTitle.textContent = ref.title;
+    el.reflectionQuote.textContent = ref.quote;
+    el.reflectionBody.textContent = ref.body;
+    el.reflectionBadgeEarned.textContent = ref.badgeText;
+    el.btnReflectionNext.textContent = ref.isFinale
+      ? T().reflectionOpenVault
+      : T().reflectionNextChapter(chapters[state.chapterIdx + 1].title);
   }
 
   function openReflectionModal(ch) {
@@ -622,22 +800,12 @@
       }
     }
     renderChapterDots();
-
-    const ref = ch.reflection;
-    el.reflectionImg.src = `./assets/${ref.img}`;
-    el.reflectionTitle.textContent = ref.title;
-    el.reflectionQuote.textContent = ref.quote;
-    el.reflectionBody.textContent = ref.body;
-    el.reflectionBadgeEarned.textContent = ref.badgeText;
-    el.btnReflectionNext.textContent = ref.isFinale
-      ? '🎴 打開聖女小德蘭珍藏館 ✨'
-      : `前往下一章：${CHAPTERS[state.chapterIdx + 1].title} 🌹`;
-
+    fillReflectionContent(ch);
     el.reflectionModal.classList.remove('hidden');
   }
 
   /* ============================================================
-     5. Five Custom Interactive Mini-Games
+     5. Five Custom Interactive Mini-Games (Live Bilingual Refresh!)
      ============================================================ */
   function finishMiniGame(bonusRoses = 3) {
     window.RoseAudio.playRoseBloom();
@@ -653,20 +821,23 @@
     el.miniGameLayer.classList.remove('hidden');
 
     if (step.gameType === 'starlight' || step.gameType === 'scatter') {
+      let curStep = step;
       const items = step.gameType === 'starlight' ? step.items : step.deeds;
       let collected = 0;
 
       el.miniGameLayer.innerHTML = `
         <div class="mg-header">
-          <div class="mg-title">${step.title}</div>
+          <div class="mg-title" id="mgTitle">${step.title}</div>
           <div class="mg-progress" id="mgProg">0 / ${items.length}</div>
         </div>
-        <p class="mg-instruction">${step.instruction}</p>
+        <p class="mg-instruction" id="mgInst">${step.instruction}</p>
         <div class="mg-arena">
           <div class="mg-grid" id="mgGrid"></div>
         </div>
       `;
 
+      const titleEl = el.miniGameLayer.querySelector('#mgTitle');
+      const instEl = el.miniGameLayer.querySelector('#mgInst');
       const prog = el.miniGameLayer.querySelector('#mgProg');
       const grid = el.miniGameLayer.querySelector('#mgGrid');
       const buttons = [];
@@ -681,7 +852,7 @@
           e.stopPropagation();
           if (b.classList.contains('collected')) return;
           b.classList.add('collected');
-          b.textContent = step.gameType === 'starlight' ? '✨ 已獻上祈禱' : '🌹 化作玫瑰花';
+          b.textContent = curStep.gameType === 'starlight' ? T().mgStarlightDone : T().mgScatterDone;
           collected += 1;
           prog.textContent = `${collected} / ${items.length}`;
           window.RoseAudio.playRoseBloom();
@@ -695,6 +866,17 @@
       });
 
       state.activeMiniGame = {
+        refreshLang: (newStep) => {
+          curStep = newStep;
+          titleEl.textContent = newStep.title;
+          instEl.textContent = newStep.instruction;
+          const newItems = newStep.gameType === 'starlight' ? newStep.items : newStep.deeds;
+          buttons.forEach((b, idx) => {
+            b.textContent = b.classList.contains('collected')
+              ? (newStep.gameType === 'starlight' ? T().mgStarlightDone : T().mgScatterDone)
+              : newItems[idx];
+          });
+        },
         triggerKey: () => {
           const next = buttons.find((b) => !b.classList.contains('collected'));
           if (next) next.click();
@@ -711,26 +893,28 @@
       };
     } else if (step.gameType === 'pilgrimage') {
       let cur = 0;
-      const ms = step.milestones;
+      let ms = step.milestones;
 
       el.miniGameLayer.innerHTML = `
         <div class="mg-header">
-          <div class="mg-title">${step.title}</div>
-          <div class="mg-progress" id="mgProg">0 / ${ms.length} 步</div>
+          <div class="mg-title" id="mgTitle">${step.title}</div>
+          <div class="mg-progress" id="mgProg">0 / ${ms.length} ${T().mgUnitSteps}</div>
         </div>
-        <p class="mg-instruction">${step.instruction}</p>
+        <p class="mg-instruction" id="mgInst">${step.instruction}</p>
         <div class="mg-arena">
           <div class="pilgrim-wrap">
             <div class="pilgrim-track">
               <div class="pilgrim-nodes" id="pilgrimNodes"></div>
-              <img src="./assets/chibi_side.png" alt="小德蘭向前走" class="pilgrim-walker" id="pilgrimWalker" />
+              <img src="./assets/chibi_side.png" alt="St. Thérèse walking" class="pilgrim-walker" id="pilgrimWalker" />
             </div>
-            <div class="pilgrim-label" id="pilgrimLabel">準備出發：走向耶穌的家</div>
-            <button type="button" class="btn-primary btn-sm" id="btnStepForward">👣 勇敢向前一步</button>
+            <div class="pilgrim-label" id="pilgrimLabel">${T().pilgrimStart}</div>
+            <button type="button" class="btn-primary btn-sm" id="btnStepForward">${T().pilgrimBtn}</button>
           </div>
         </div>
       `;
 
+      const titleEl = el.miniGameLayer.querySelector('#mgTitle');
+      const instEl = el.miniGameLayer.querySelector('#mgInst');
       const nodesWrap = el.miniGameLayer.querySelector('#pilgrimNodes');
       const walker = el.miniGameLayer.querySelector('#pilgrimWalker');
       const labelEl = el.miniGameLayer.querySelector('#pilgrimLabel');
@@ -750,14 +934,14 @@
         nodeEls[cur].classList.add('reached');
         labelEl.textContent = `${ms[cur].icon} ${ms[cur].label}`;
         cur += 1;
-        prog.textContent = `${cur} / ${ms.length} 步`;
+        prog.textContent = `${cur} / ${ms.length} ${T().mgUnitSteps}`;
         const pct = 4 + ((cur - 1) / (ms.length - 1)) * 78;
         walker.style.left = `${pct}%`;
         window.RoseAudio.playSoftTap();
         addRoses(1);
         if (cur >= ms.length) {
           stepBtn.disabled = true;
-          stepBtn.textContent = '🎉 抵達加爾默羅修院！';
+          stepBtn.textContent = T().pilgrimDone;
           setTimeout(() => finishMiniGame(2), 950);
         }
       }
@@ -768,6 +952,14 @@
       });
 
       state.activeMiniGame = {
+        refreshLang: (newStep) => {
+          ms = newStep.milestones;
+          titleEl.textContent = newStep.title;
+          instEl.textContent = newStep.instruction;
+          prog.textContent = `${cur} / ${ms.length} ${T().mgUnitSteps}`;
+          labelEl.textContent = cur === 0 ? T().pilgrimStart : `${ms[cur - 1].icon} ${ms[cur - 1].label}`;
+          stepBtn.textContent = cur >= ms.length ? T().pilgrimDone : T().pilgrimBtn;
+        },
         triggerKey: takeStep,
         demoStep: async (runId) => {
           const ok = await waitDemo(950, runId);
@@ -777,19 +969,21 @@
       };
     } else if (step.gameType === 'journal') {
       let cur = 0;
-      const verses = step.verses;
+      let verses = step.verses;
 
       el.miniGameLayer.innerHTML = `
         <div class="mg-header">
-          <div class="mg-title">${step.title}</div>
-          <div class="mg-progress" id="mgProg">0 / ${verses.length} 句</div>
+          <div class="mg-title" id="mgTitle">${step.title}</div>
+          <div class="mg-progress" id="mgProg">0 / ${verses.length} ${T().mgUnitVerses}</div>
         </div>
-        <p class="mg-instruction">${step.instruction}</p>
+        <p class="mg-instruction" id="mgInst">${step.instruction}</p>
         <div class="mg-arena">
           <div class="journal-list" id="journalList"></div>
         </div>
       `;
 
+      const titleEl = el.miniGameLayer.querySelector('#mgTitle');
+      const instEl = el.miniGameLayer.querySelector('#mgInst');
       const prog = el.miniGameLayer.querySelector('#mgProg');
       const list = el.miniGameLayer.querySelector('#journalList');
       const btns = [];
@@ -810,9 +1004,9 @@
           if (idx !== cur) return;
           b.classList.add('written');
           b.classList.remove('next-up');
-          b.textContent = `✍️ ${v}`;
+          b.textContent = `✍️ ${verses[idx]}`;
           cur += 1;
-          prog.textContent = `${cur} / ${verses.length} 句`;
+          prog.textContent = `${cur} / ${verses.length} ${T().mgUnitVerses}`;
           window.RoseAudio.playRoseBloom();
           addRoses(1);
           updateHighlight();
@@ -826,6 +1020,15 @@
       updateHighlight();
 
       state.activeMiniGame = {
+        refreshLang: (newStep) => {
+          verses = newStep.verses;
+          titleEl.textContent = newStep.title;
+          instEl.textContent = newStep.instruction;
+          prog.textContent = `${cur} / ${verses.length} ${T().mgUnitVerses}`;
+          btns.forEach((b, idx) => {
+            b.textContent = idx < cur ? `✍️ ${verses[idx]}` : verses[idx];
+          });
+        },
         triggerKey: () => {
           if (btns[cur]) btns[cur].click();
         },
@@ -841,22 +1044,24 @@
       };
     } else if (step.gameType === 'roserain') {
       let cur = 0;
-      const blessings = step.blessings;
+      let blessings = step.blessings;
 
       el.miniGameLayer.innerHTML = `
         <div class="mg-header">
-          <div class="mg-title">${step.title}</div>
-          <div class="mg-progress" id="mgProg">0 / ${blessings.length} 陣花雨</div>
+          <div class="mg-title" id="mgTitle">${step.title}</div>
+          <div class="mg-progress" id="mgProg">0 / ${blessings.length} ${T().mgUnitShowers}</div>
         </div>
-        <p class="mg-instruction">${step.instruction}</p>
+        <p class="mg-instruction" id="mgInst">${step.instruction}</p>
         <div class="mg-arena">
           <div class="sky-tap-zone" id="skyTapZone" role="button" tabindex="0">
-            <img src="./assets/act_flower.png" alt="撒下玫瑰花雨" class="sky-tap-chibi" />
-            <div class="sky-blessing-toast" id="skyToast">點擊這裡，讓玫瑰花雨飄落世界 ✨</div>
+            <img src="./assets/act_flower.png" alt="Shower of Roses" class="sky-tap-chibi" />
+            <div class="sky-blessing-toast" id="skyToast">${T().skyInitialToast}</div>
           </div>
         </div>
       `;
 
+      const titleEl = el.miniGameLayer.querySelector('#mgTitle');
+      const instEl = el.miniGameLayer.querySelector('#mgInst');
       const prog = el.miniGameLayer.querySelector('#mgProg');
       const zone = el.miniGameLayer.querySelector('#skyTapZone');
       const toast = el.miniGameLayer.querySelector('#skyToast');
@@ -865,7 +1070,7 @@
         if (cur >= blessings.length) return;
         toast.textContent = blessings[cur];
         cur += 1;
-        prog.textContent = `${cur} / ${blessings.length} 陣花雨`;
+        prog.textContent = `${cur} / ${blessings.length} ${T().mgUnitShowers}`;
         window.RoseAudio.playRoseBloom();
         burstRoses(26, clientX || window.innerWidth / 2, clientY || window.innerHeight * 0.38);
         addRoses(2);
@@ -880,6 +1085,13 @@
       });
 
       state.activeMiniGame = {
+        refreshLang: (newStep) => {
+          blessings = newStep.blessings;
+          titleEl.textContent = newStep.title;
+          instEl.textContent = newStep.instruction;
+          prog.textContent = `${cur} / ${blessings.length} ${T().mgUnitShowers}`;
+          toast.textContent = cur === 0 ? T().skyInitialToast : blessings[cur - 1];
+        },
         triggerKey: () => dropRain(),
         demoStep: async (runId) => {
           const ok = await waitDemo(1250, runId);
@@ -894,25 +1106,27 @@
      6. Treasure Vault Rendering
      ============================================================ */
   function renderVault() {
+    const t = T();
+    const chapters = getChapters();
     const doneCount = state.completed.length;
     el.vaultProgressText.textContent =
-      doneCount >= CHAPTERS.length
-        ? `🎉 恭喜全章通關！已蒐集 ${doneCount} / ${CHAPTERS.length} 枚神嬰小道徽章與 ${state.roses} 朵玫瑰`
-        : `目前已蒐集 ${doneCount} / ${CHAPTERS.length} 枚徽章（可直接搶先瞻仰聖像卡與祈禱文）`;
+      doneCount >= chapters.length
+        ? t.vaultProgressDone(doneCount, chapters.length, state.roses)
+        : t.vaultProgressPart(doneCount, chapters.length);
 
     el.badgesGrid.innerHTML = '';
-    CHAPTERS.forEach((ch, idx) => {
+    chapters.forEach((ch, idx) => {
       const unlocked = state.completed.includes(ch.id);
       const card = document.createElement('div');
       card.className = `badge-card${unlocked ? '' : ' locked'}`;
       card.innerHTML = `
         <div class="badge-top">
           <span class="badge-icon">${ch.badge.icon}</span>
-          <span class="badge-state">${unlocked ? '✨ 已獲得' : '🔒 尚未解鎖'}</span>
+          <span class="badge-state">${unlocked ? t.badgeUnlocked : t.badgeLocked}</span>
         </div>
-        <div class="badge-name">${ch.numLabel}：${ch.badge.name}</div>
+        <div class="badge-name">${ch.numLabel}: ${ch.badge.name}</div>
         <div class="badge-desc">${ch.badge.summary}</div>
-        <button type="button" class="badge-replay">${unlocked ? '重溫本章 ▸' : '前往本章 ▸'}</button>
+        <button type="button" class="badge-replay">${unlocked ? t.badgeReplay : t.badgeGo}</button>
       `;
       card.querySelector('.badge-replay').addEventListener('click', () => {
         if (state.demoMode) stopDemoMode(true);
@@ -928,6 +1142,11 @@
      7. Event Bindings
      ============================================================ */
   function bindEvents() {
+    // 1-Click Language Toggle buttons everywhere
+    el.btnLangTitle.addEventListener('click', toggleLanguage);
+    el.btnLangHud.addEventListener('click', toggleLanguage);
+    el.btnLangVault.addEventListener('click', toggleLanguage);
+
     // Title buttons
     el.btnStart.addEventListener('click', () => {
       stopTitleCountdown();
@@ -967,8 +1186,8 @@
     // Demo bar controls
     el.btnDemoPause.addEventListener('click', () => {
       state.demoPaused = !state.demoPaused;
-      el.btnDemoPause.textContent = state.demoPaused ? '▶️ 繼續' : '⏸️ 暫停';
-      setDemoStatus(state.demoPaused ? '示範已暫停（隨時可繼續或接手）' : '繼續慢速故事示範…');
+      el.btnDemoPause.textContent = state.demoPaused ? T().demoResume : T().demoPause;
+      setDemoStatus(state.demoPaused ? T().demoPausedMsg : T().demoResumedMsg);
       window.RoseAudio.playSoftTap();
     });
 
@@ -1010,7 +1229,7 @@
 
     // Reflection Modal Next
     el.btnReflectionNext.addEventListener('click', () => {
-      const ch = CHAPTERS[state.chapterIdx];
+      const ch = getChapters()[state.chapterIdx];
       state.reflectionOpen = false;
       el.reflectionModal.classList.add('hidden');
       window.RoseAudio.playSoftTap();
@@ -1043,7 +1262,7 @@
     function toggleFlip() {
       el.ssrFlipCard.classList.toggle('flipped');
       const isBack = el.ssrFlipCard.classList.contains('flipped');
-      el.btnFlipCard.textContent = isBack ? '🔄 翻回閃耀 SSR 聖像正面' : '🔄 翻轉看背面祈禱文';
+      el.btnFlipCard.textContent = isBack ? T().flipToFront : T().flipToBack;
       window.RoseAudio.playFlip();
     }
 
@@ -1061,7 +1280,7 @@
       burstRoses(40);
     });
 
-    // Keyboard Support (iMac Arrow / Space / Enter / 1-2)
+    // Keyboard Support
     window.addEventListener('keydown', (e) => {
       if (state.screen === 'vault') {
         if (e.key === 'Escape') {
@@ -1105,7 +1324,7 @@
   }
 
   /* ============================================================
-     8. Service Worker Registration (HTTP/HTTPS only — safe for file:// .app)
+     8. Service Worker Registration (HTTP/HTTPS only)
      ============================================================ */
   function registerServiceWorker() {
     if ('serviceWorker' in navigator && (location.protocol === 'https:' || location.protocol === 'http:')) {
@@ -1118,7 +1337,7 @@
      ============================================================ */
   initAmbient();
   bindEvents();
-  updateTitleContinueButton();
+  applyLanguage(false);
   registerServiceWorker();
   startTitleCountdown();
 })();
